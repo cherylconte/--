@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Place Value with Equation</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+  }
+
+  #equation {
+    width: 900px;
+    margin: 10px auto;
+    font-size: 26px;
+    text-align: center;
+    font-weight: bold;
+  }
+
+  #controls {
+    width: 900px;
+    margin: 10px auto;
+    text-align: center;
+  }
+
+  #board {
+    position: relative;
+    width: 900px;
+    height: 420px;
+    margin: 20px auto;
+    background: white;
+    border: 2px solid #444;
+  }
+
+  .column {
+    position: absolute;
+    bottom: 10px;
+    width: 250px;
+    height: 380px;
+    border: 2px dashed #bbb;
+    text-align: center;
+    font-weight: bold;
+  }
+
+  #ones { left: 20px; }
+  #tens { left: 320px; }
+  #hundreds { left: 620px; }
+
+  .block {
+    position: absolute;
+    cursor: grab;
+    border-radius: 4px;
+  }
+
+  .one { width: 30px; height: 30px; background: #4CAF50; }
+  .ten { width: 30px; height: 140px; background: #2196F3; }
+  .hundred { width: 140px; height: 140px; background: #FF9800; }
+</style>
+</head>
+
+<body>
+
+<div id="controls">
+  <select id="operation" onchange="updateEquation()">
+    <option value="add">Addition</option>
+    <option value="sub">Subtraction</option>
+  </select>
+</div>
+
+<div id="equation"></div>
+
+<div id="board">
+  <div class="column" id="ones">ONES</div>
+  <div class="column" id="tens">TENS</div>
+  <div class="column" id="hundreds">HUNDREDS</div>
+</div>
+
+<script>
+const board = document.getElementById("board");
+const equationDiv = document.getElementById("equation");
+const operationSelect = document.getElementById("operation");
+
+const columns = {
+  ones: document.getElementById("ones"),
+  tens: document.getElementById("tens"),
+  hundreds: document.getElementById("hundreds")
+};
+
+let blocks = [];
+let numA = 276;
+let numB = 175;
+
+/* ---------------- EQUATION ---------------- */
+
+function updateEquation() {
+  const op = operationSelect.value;
+
+  if (op === "add") {
+    equationDiv.textContent =
+      `${numA} + ${numB} = ___ + ___ + ___ = ___`;
+  } else {
+    equationDiv.textContent =
+      `${numA} − ${numB} = ____`;
+  }
+}
+
+/* ---------------- BLOCKS ---------------- */
+
+function createBlock(type, column) {
+  const div = document.createElement("div");
+  div.classList.add("block", type);
+  div.dataset.type = type;
+  div.dataset.column = column;
+
+  board.appendChild(div);
+  blocks.push(div);
+  enableDrag(div);
+  stackColumn(column);
+}
+
+function enableDrag(block) {
+  let offsetX, offsetY;
+
+  block.onmousedown = e => {
+    offsetX = e.offsetX;
+    offsetY = e.offsetY;
+
+    document.onmousemove = ev => {
+      block.style.left = ev.pageX - board.offsetLeft - offsetX + "px";
+      block.style.top  = ev.pageY - board.offsetTop - offsetY + "px";
+    };
+
+    document.onmouseup = () => {
+      document.onmousemove = null;
+      document.onmouseup = null;
+      dropBlock(block);
+    };
+  };
+}
+
+function dropBlock(block) {
+  const rect = block.getBoundingClientRect();
+
+  for (let key in columns) {
+    const col = columns[key].getBoundingClientRect();
+    if (
+      rect.left > col.left &&
+      rect.right < col.right &&
+      rect.bottom > col.top
+    ) {
+      block.dataset.column = key;
+      stackColumn(key);
+      regroup();
+      return;
+    }
+  }
+
+  stackColumn(block.dataset.column);
+}
+
+function stackColumn(column) {
+  const colBlocks = blocks.filter(b => b.dataset.column === column);
+  colBlocks.forEach((b, i) => {
+    b.style.left = columns[column].offsetLeft + 90 + "px";
+    b.style.top = 360 - i * 35 + "px";
+  });
+}
+
+/* ---------------- REGROUPING ---------------- */
+
+function regroup() {
+  regroupOnes();
+  regroupTens();
+}
+
+function regroupOnes() {
+  const ones = blocks.filter(b => b.dataset.type === "one" && b.dataset.column === "ones");
+  if (ones.length >= 10) {
+    for (let i = 0; i < 10; i++) {
+      board.removeChild(ones[i]);
+      blocks.splice(blocks.indexOf(ones[i]), 1);
+    }
+    createBlock("ten", "tens");
+    stackColumn("ones");
+    stackColumn("tens");
+  }
+}
+
+function regroupTens() {
+  const tens = blocks.filter(b => b.dataset.type === "ten" && b.dataset.column === "tens");
+  if (tens.length >= 10) {
+    for (let i = 0; i < 10; i++) {
+      board.removeChild(tens[i]);
+      blocks.splice(blocks.indexOf(tens[i]), 1);
+    }
+    createBlock("hundred", "hundreds");
+    stackColumn("tens");
+    stackColumn("hundreds");
+  }
+}
+
+/* ---------------- INIT ---------------- */
+
+updateEquation();
+
+// starter blocks for 276
+for (let i = 0; i < 2; i++) createBlock("hundred", "hundreds");
+for (let i = 0; i < 7; i++) createBlock("ten", "tens");
+for (let i = 0; i < 6; i++) createBlock("one", "ones");
+</script>
+
+</body>
+</html>
